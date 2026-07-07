@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ledger — Habit Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Libre+Franklin:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #f2ede1;
+    --paper-line: #d8cfba;
+    --card: #fffdf7;
+    --ink: #2b2620;
+    --ink-soft: #6b6255;
+    --stamp: #a4342a;
+    --stamp-soft: #e7c9c2;
+    --check: #2f6b4f;
+    --check-soft: #d7e6dc;
+  }
+
+  *{ box-sizing: border-box; }
+  body{
+    margin:0;
+    background: var(--paper);
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 27px, var(--paper-line) 28px);
+    color: var(--ink);
+    font-family: 'Libre Franklin', sans-serif;
+    padding: 40px 20px 100px;
+  }
+
+  .sheet{
+    max-width: 700px;
+    margin: 0 auto;
+    background: var(--card);
+    border: 1px solid var(--paper-line);
+    box-shadow: 0 1px 0 var(--paper-line), 0 12px 30px -18px rgba(0,0,0,0.4);
+  }
+
+  .letterhead{
+    padding: 28px 32px 20px;
+    border-bottom: 2px solid var(--ink);
+    display:flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .letterhead h1{
+    font-family: 'Courier Prime', monospace;
+    font-weight: 700;
+    font-size: 26px;
+    margin: 0;
+    letter-spacing: 0.02em;
+  }
+  .letterhead .tag{
+    font-family: 'Courier Prime', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    text-align: right;
+    line-height: 1.5;
+  }
+
+  .intro{
+    padding: 18px 32px 0;
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    line-height: 1.55;
+    max-width: 52ch;
+  }
+
+  .new-entry{
+    display:flex;
+    gap: 8px;
+    padding: 20px 32px 24px;
+    border-bottom: 1px dashed var(--paper-line);
+  }
+  .new-entry input{
+    flex: 1;
+    font-family: 'Courier Prime', monospace;
+    font-size: 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--ink);
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .new-entry input:focus{ outline: 2px solid var(--stamp); outline-offset: -1px; }
+  .new-entry button{
+    font-family: 'Courier Prime', monospace;
+    font-weight: 700;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    background: var(--ink);
+    color: var(--paper);
+    border: 1px solid var(--ink);
+    padding: 0 18px;
+    cursor: pointer;
+  }
+  .new-entry button:hover{ background: var(--stamp); border-color: var(--stamp); }
+
+  .empty-row{
+    padding: 40px 32px;
+    text-align: center;
+    color: var(--ink-soft);
+    font-family: 'Courier Prime', monospace;
+    font-size: 13px;
+  }
+
+  .entries{ padding: 8px 0; }
+
+  .entry{
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--paper-line);
+    position: relative;
+  }
+  .entry:last-child{ border-bottom: none; }
+
+  .entry-head{
+    display:flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .entry-name{
+    font-weight: 600;
+    font-size: 17px;
+  }
+  .entry-num{
+    font-family: 'Courier Prime', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+  }
+
+  .stamp{
+    font-family: 'Courier Prime', monospace;
+    font-weight: 700;
+    font-size: 12px;
+    border: 2px solid var(--stamp);
+    color: var(--stamp);
+    padding: 5px 10px;
+    border-radius: 3px;
+    transform: rotate(-3deg);
+    white-space: nowrap;
+    letter-spacing: 0.03em;
+    flex-shrink: 0;
+  }
+  .stamp.zero{
+    border-color: var(--ink-soft);
+    color: var(--ink-soft);
+    transform: rotate(0deg);
+  }
+
+  .entry-controls{
+    display:flex;
+    align-items:center;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .check-toggle{
+    font-family: 'Courier Prime', monospace;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 8px 14px;
+    border: 1px solid var(--ink);
+    background: var(--paper);
+    cursor: pointer;
+    display:flex;
+    align-items:center;
+    gap: 8px;
+  }
+  .check-toggle .box{
+    width: 12px; height: 12px;
+    border: 1.5px solid var(--ink);
+    display:inline-block;
+  }
+  .check-toggle.checked{
+    background: var(--check-soft);
+    border-color: var(--check);
+    color: var(--check);
+  }
+  .check-toggle.checked .box{
+    background: var(--check);
+    border-color: var(--check);
+  }
+
+  .remove-link{
+    margin-left: auto;
+    font-family: 'Courier Prime', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    background: none;
+    border: none;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .remove-link:hover{ color: var(--stamp); }
+
+  /* week grid: 30 days as 5 rows x 7 cols like a punch card */
+  .weeks{
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  .punch{
+    aspect-ratio: 1;
+    border: 1px solid var(--ink);
+    background: var(--paper);
+    cursor: pointer;
+    position: relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family: 'Courier Prime', monospace;
+    font-size: 9px;
+    color: var(--ink-soft);
+  }
+  .punch.hit{
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .punch.today{
+    box-shadow: inset 0 0 0 2px var(--stamp);
+  }
+  .punch.ahead{
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  footer{
+    text-align:center;
+    font-family: 'Courier Prime', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-top: 24px;
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="letterhead">
+    <h1>Habit Ledger</h1>
+    <div class="tag">30-DAY RECORD<br>KEPT ON THIS DEVICE</div>
+  </div>
+  <div class="intro">Every habit gets its own line. Check the box on the day you keep it — a run of consecutive checks earns a stamp. Break the chain and the count resets.</div>
+
+  <div class="new-entry">
+    <input id="entryInput" type="text" placeholder="New line item, e.g. Stretch before bed" maxlength="60" />
+    <button id="entryAdd">File it</button>
+  </div>
+
+  <div id="entries" class="entries"></div>
+  <div id="emptyRow" class="empty-row">— no habits filed yet —</div>
+</div>
+<footer>stored locally · nothing leaves this browser</footer>
+
+<script>
+/*
+  Structured as a small class-based tracker instead of loose functions,
+  and the 30-day view is a 7-wide punch-card grid (most recent day last)
+  rather than a single long strip.
+*/
+class HabitLedger {
+  constructor(storageKey){
+    this.storageKey = storageKey;
+    this.habits = this._load();
+  }
+
+  _load(){
+    try{
+      const raw = localStorage.getItem(this.storageKey);
+      return raw ? JSON.parse(raw) : [];
+    }catch(err){
+      console.warn('Could not read ledger, starting fresh.', err);
+      return [];
+    }
+  }
+
+  _persist(){
+    localStorage.setItem(this.storageKey, JSON.stringify(this.habits));
+  }
+
+  static today(){
+    const d = new Date();
+    d.setHours(0,0,0,0);
+    return HabitLedger.toISO(d);
+  }
+
+  static toISO(date){
+    return [
+      date.getFullYear(),
+      String(date.getMonth()+1).padStart(2,'0'),
+      String(date.getDate()).padStart(2,'0')
+    ].join('-');
+  }
+
+  static addDays(date, n){
+    return new Date(date.getTime() + n * 86400000);
+  }
+
+  file(name){
+    const trimmed = name.trim();
+    if(!trimmed) return;
+    this.habits.push({
+      id: crypto.randomUUID ? crypto.randomUUID() : 'h' + Date.now() + Math.random(),
+      title: trimmed,
+      checks: {},          // { '2026-07-08': true }
+      filedOn: Date.now()
+    });
+    this._persist();
+  }
+
+  remove(id){
+    this.habits = this.habits.filter(h => h.id !== id);
+    this._persist();
+  }
+
+  toggleDate(id, iso){
+    const habit = this.habits.find(h => h.id === id);
+    if(!habit) return;
+    if(habit.checks[iso]) delete habit.checks[iso];
+    else habit.checks[iso] = true;
+    this._persist();
+  }
+
+  streakFor(habit){
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    let cursor = today;
+    // if today isn't checked yet, count from yesterday backwards so the
+    // streak isn't lost before the day is even over
+    if(!habit.checks[HabitLedger.toISO(cursor)]){
+      cursor = HabitLedger.addDays(cursor, -1);
+    }
+    let run = 0;
+    while(habit.checks[HabitLedger.toISO(cursor)]){
+      run++;
+      cursor = HabitLedger.addDays(cursor, -1);
+    }
+    return run;
+  }
+
+  last30(){
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    const out = [];
+    for(let i = 29; i >= 0; i--){
+      out.push(HabitLedger.addDays(today, -i));
+    }
+    return out;
+  }
+}
+
+const ledger = new HabitLedger('habit-ledger-v1');
+
+function stampLabel(streak){
+  if(streak === 0) return 'NO STREAK';
+  if(streak < 7) return `${streak} DAY${streak===1?'':'S'}`;
+  if(streak < 30) return `${streak} DAYS — ON A ROLL`;
+  return `${streak} DAYS — CERTIFIED`;
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function renderAll(){
+  const container = document.getElementById('entries');
+  const emptyRow = document.getElementById('emptyRow');
+  container.innerHTML = '';
+
+  if(ledger.habits.length === 0){
+    emptyRow.style.display = 'block';
+    return;
+  }
+  emptyRow.style.display = 'none';
+
+  const today = HabitLedger.today();
+
+  ledger.habits.forEach((habit, index) => {
+    const streak = ledger.streakFor(habit);
+    const checkedToday = !!habit.checks[today];
+
+    const row = document.createElement('div');
+    row.className = 'entry';
+
+    row.innerHTML = `
+      <div class="entry-head">
+        <div>
+          <div class="entry-name">${escapeHtml(habit.title)}</div>
+          <div class="entry-num">LINE ${String(index+1).padStart(2,'0')}</div>
+        </div>
+        <div class="stamp ${streak===0?'zero':''}">${stampLabel(streak)}</div>
+      </div>
+      <div class="entry-controls">
+        <button class="check-toggle ${checkedToday?'checked':''}" data-role="today">
+          <span class="box"></span>${checkedToday ? 'Checked today' : 'Check today'}
+        </button>
+        <button class="remove-link" data-role="remove">remove line</button>
+      </div>
+      <div class="weeks"></div>
+    `;
+
+    const grid = row.querySelector('.weeks');
+    ledger.last30().forEach(date => {
+      const iso = HabitLedger.toISO(date);
+      const isFuture = iso > today;
+      const cell = document.createElement('div');
+      cell.className = 'punch'
+        + (habit.checks[iso] ? ' hit' : '')
+        + (iso === today ? ' today' : '')
+        + (isFuture ? ' ahead' : '');
+      cell.textContent = date.getDate();
+      cell.title = date.toLocaleDateString(undefined, { month:'short', day:'numeric' });
+      if(!isFuture){
+        cell.addEventListener('click', () => {
+          ledger.toggleDate(habit.id, iso);
+          renderAll();
+        });
+      }
+      grid.appendChild(cell);
+    });
+
+    row.querySelector('[data-role="today"]').addEventListener('click', () => {
+      ledger.toggleDate(habit.id, today);
+      renderAll();
+    });
+    row.querySelector('[data-role="remove"]').addEventListener('click', () => {
+      ledger.remove(habit.id);
+      renderAll();
+    });
+
+    container.appendChild(row);
+  });
+}
+
+document.getElementById('entryAdd').addEventListener('click', () => {
+  const input = document.getElementById('entryInput');
+  ledger.file(input.value);
+  input.value = '';
+  input.focus();
+  renderAll();
+});
+document.getElementById('entryInput').addEventListener('keydown', (e) => {
+  if(e.key === 'Enter'){
+    ledger.file(e.target.value);
+    e.target.value = '';
+    renderAll();
+  }
+});
+
+renderAll();
+</script>
+</body>
+</html>
